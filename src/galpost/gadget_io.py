@@ -555,13 +555,19 @@ class Snapshot:
             group = [main]
             stem, num = (path, "") if path == base else path.rsplit(".", 1)
             for suf in companions:
-                cpath = stem + suf + ("." + num if num else "")
-                if not os.path.isfile(cpath) and os.path.islink(path):
+                # OpenGadget names the companion of snap_NNN.K 'snap_NNN.K.muppi';
+                # 'snap_NNN.muppi.K' is also accepted
+                cands = [path + suf]
+                if num:
+                    cands.append(stem + suf + "." + num)
+                if os.path.islink(path):
                     # snapshot given through a symlink: look next to the real file
                     real = os.path.realpath(path)
-                    rstem = real if not num else real.rsplit(".", 1)[0]
-                    cpath = rstem + suf + ("." + num if num else "")
-                if os.path.isfile(cpath):
+                    cands.append(real + suf)
+                    if num:
+                        cands.append(real.rsplit(".", 1)[0] + suf + "." + num)
+                cpath = next((c for c in cands if os.path.isfile(c)), "")
+                if cpath:
                     group.append(GadgetFile(cpath, info=main.info, header=main.header,
                                             table=table, double_floats=double_floats))
             self.files.append(group)
@@ -650,6 +656,24 @@ class Snapshot:
                 return np.zeros(shape, dtype=bi.dtype.newbyteorder("="))
             raise KeyError(f"block '{name}' not present for particle type {ptype}")
         return parts[0] if len(parts) == 1 else np.concatenate(parts)
+
+
+def detect_position_shift(snap: "Snapshot", nsample: int = 200000) -> float:
+    """Shift (code units) of the snapshot positions with respect to the box frame.
+
+    OpenGadget compiled with DS_SHIFT_BOX (Dianoga zoom ICs) writes snapshot
+    positions (and SubFind positions) minus BoxSize/2, i.e. in [-L/2, L/2), but
+    FoF group_tab centres unshifted. Returns BoxSize/2 if negative positions are
+    found, 0 otherwise."""
+    box = snap.header.boxsize
+    for t in range(6):
+        if snap.npart[t] == 0:
+            continue
+        for group in snap.files:
+            mm = group[0].memmap("POS", t)
+            if mm is not None and len(mm):
+                return 0.5 * box if float(np.min(mm[:nsample])) < -1e-6 * box else 0.0
+    return 0.0
 
 
 def read_header(path: str) -> Header:

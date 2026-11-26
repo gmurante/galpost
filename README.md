@@ -92,6 +92,7 @@ Add, for example, `KinematicDecomposition`, `StellarPopulations` and
 | [Extra analyses](docs/extra_analyses.md) | methods and definitions of the new analyses |
 | [Halo finding with OpenGadget](docs/subfind_opengadget.md) | FoF + SubFind in post-processing |
 | [Snapshot reader](docs/snapshot_reader.md) | block tables, INFO, formats |
+| [Ellipticals, groups and BCGs](docs/ellipticals.md) | galaxy type, Sérsic fits, shapes, IFU kinematics, BCG/ICL, hot gas; MUPPI / effective model |
 | [Progenitor tracking](docs/tracking.md) | follow a galaxy back in time with `galpost-track` |
 | [Graphical interface](docs/gui.md) | configure, run and plot with `galpost-gui` |
 | [Python API](docs/python_api.md) | using galpost from Python |

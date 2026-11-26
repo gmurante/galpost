@@ -58,7 +58,11 @@ def region_indices(snap: Snapshot, units: Units, centers_kpc: np.ndarray,
     boxc = np.float32(snap.header.boxsize)
     rc = np.float32(radius_kpc / L * (1.0 + 1e-5) + 1e-6)
     cc = (centers_kpc / L).astype(np.float32)
-    need_wrap = [units.periodic and bool(np.any(c - rc < 0) or np.any(c + rc > boxc)) for c in cc]
+    from .gadget_io import detect_position_shift
+    # positions written in [-L/2, L/2) (DS_SHIFT_BOX) always need the periodic wrap
+    shifted = units.periodic and detect_position_shift(snap) != 0.0
+    need_wrap = [units.periodic and (shifted or bool(np.any(c - rc < 0) or np.any(c + rc > boxc)))
+                 for c in cc]
     chunk = 2_000_000
     for t in types:
         if snap.npart[t] == 0:
@@ -91,6 +95,22 @@ def region_indices(snap: Snapshot, units: Units, centers_kpc: np.ndarray,
     return out
 
 
+SUBGRID_MODELS = ("auto", "muppi", "lt07")
+
+
+def detect_subgrid(snap: Snapshot) -> str:
+    """'muppi' if a .muppi companion is present or MUPPI blocks exist; 'lt07'
+    (effective model of Springel & Hernquist 2003 with the chemistry of
+    Tornatore et al. 2007) if gas has an SFR block; 'none' otherwise."""
+    has_companion = any(gf.path.endswith(".muppi") for group in snap.files for gf in group[1:])
+    blocks = set(snap.blocks)
+    if has_companion or {"EHOT", "MCLD"} & blocks:
+        return "muppi"
+    if "SFR" in blocks and snap.npart[0] > 0:
+        return "lt07"
+    return "none"
+
+
 class ParticleData:
     """
     Arrays over the loaded particles, ordered by type as in the snapshot.
@@ -106,8 +126,19 @@ class ParticleData:
     """
 
     def __init__(self, snap: Snapshot, units: Units,
-                 index: Optional[Dict[int, np.ndarray]] = None):
+                 index: Optional[Dict[int, np.ndarray]] = None, subgrid: str = "auto",
+                 phys_dens_thresh: float = 0.0):
         self.snap = snap
+        subgrid = (subgrid or "auto").lower()
+        if subgrid not in SUBGRID_MODELS:
+            raise ValueError(f"SubgridModel must be one of {SUBGRID_MODELS}, not {subgrid!r}")
+        detected = detect_subgrid(snap)
+        if subgrid == "muppi" and not snap.npart[0] == 0 and "EHOT" not in snap.blocks:
+            raise ValueError("SubgridModel muppi: the snapshot has no MUPPI blocks (EHOT, MCLD)")
+        self.subgrid = detected if subgrid == "auto" else subgrid
+        self.subgrid_detected = detected
+        self._phys_dens_thresh = float(phys_dens_thresh or 0.0)
+        self.sh03_info: Dict[str, float] = {}
         self.units = units
         h = snap.header
         self.header = h
@@ -174,7 +205,7 @@ class ParticleData:
             temp = uu * (1.0 / (4.0 - X_H)) * u.temp_K
         self.temp = temp.astype(f32)
 
-        self.muppi = self.has("EHOT")
+        self.muppi = self.subgrid == "muppi" and self.has("EHOT")
         if self.muppi and ng:
             self.mhot = (self._read("MHOT", 0).astype(np.float64) * M).astype(f32)
             self.mcld = (self._read("MCLD", 0).astype(np.float64) * M).astype(f32)
@@ -216,7 +247,64 @@ class ParticleData:
             self.im = (self._read("iM", 4).astype(np.float64) * M).astype(f32)
         self.age = self._read("AGE", 4) if (self.npart[4] and self.has("AGE")) else None
 
+        if self.subgrid == "lt07" and ng and self.has("SFR"):
+            self._sh03_phases()
         self._phase_fix()
+
+    def _sh03_phases(self):
+        """Cold/hot masses of star-forming gas in the effective model (SH03, LT07).
+
+        GADGET computes sfr = (1 - FactorSN) x m / t_sfr with
+        t_sfr = MaxSfrTimescale sqrt(rho_th / rho), so the cold fraction x follows
+        exactly from the SFR block. The hot phase has
+        u_hot = u_SN / (1 + FactorEVP (rho/rho_th)^-0.8) + u_cold. As a check, x is
+        also derived from the effective internal energy u = (1-x) u_hot + x u_cold.
+        """
+        u = self.units
+        gp = u.gparam
+        need = ("FactorSN", "FactorEVP", "TempSupernova", "TempClouds", "MaxSfrTimescale")
+        missing = [k for k in need if gp(k) is None]
+        if missing:
+            raise ValueError("SubgridModel lt07: GADGET parameter file lacks " + ", ".join(missing))
+        beta, aevp = gp("FactorSN"), gp("FactorEVP")
+        a3 = self.header.time ** 3 if u.comoving else 1.0
+        rho = self._read("RHO", 0).astype(np.float64) / a3            # physical, code units
+        mraw = self.mass[:int(self.npart[0])].astype(np.float64) / u.mass_msun
+        sfr = self.sfr.astype(np.float64)                               # Msun/yr
+        sf = sfr > 0
+        # density threshold (code units, as GADGET: no h correction)
+        udens = u.unit_mass_g / u.unit_length_cm ** 3
+        thr, how = self._phys_dens_thresh, "parameter PhysDensThresh"
+        if thr <= 0 and (gp("CritPhysDensity") or 0) > 0:
+            thr = gp("CritPhysDensity") * CONST.PROTONMASS / X_H / udens
+            how = "CritPhysDensity"
+        if thr <= 0:
+            thr = float(rho[sf].min()) if sf.any() else 0.0
+            how = "minimum density of star-forming gas"
+        if not sf.any() or thr <= 0:
+            self.sh03_info = dict(n_sf=0)
+            return
+        kmp = CONST.BOLTZMANN / CONST.PROTONMASS / CONST.GAMMA_MINUS1 / u.unit_velocity_cms ** 2
+        u_cold = kmp * gp("TempClouds") / (4.0 / (1.0 + 3.0 * X_H))
+        u_sn = kmp * gp("TempSupernova") / (4.0 / (8.0 - 5.0 * (1.0 - X_H)))
+        r = rho[sf] / thr
+        tsfr = gp("MaxSfrTimescale") * np.sqrt(1.0 / r)
+        sfr_code = sfr[sf] / (u.unit_mass_g / CONST.SOLAR_MASS) * (u.unit_time_s / CONST.SEC_PER_YEAR)
+        x = np.clip(sfr_code * tsfr / ((1.0 - beta) * mraw[sf]), 0.0, 1.0)
+        u_hot = u_sn / (1.0 + aevp * r ** -0.8) + u_cold
+        x_u = np.clip((u_hot - self.u[sf].astype(np.float64)) / (u_hot - u_cold), 0.0, 1.0)
+        mass_g = self.mass[:int(self.npart[0])]
+        mg = mass_g[sf].astype(np.float64)
+        self.mp[sf] = True
+        self.mcld[sf] = (x * mg).astype(f32)
+        self.mhot[sf] = ((1.0 - x) * mg).astype(f32)
+        self.msf[sf] = self.mcld[sf]
+        thot = u_hot * u.temp_K * MU_H
+        self.ehot[sf] = (thot / MU_H * (1.0 - x) * mg / E_OVER_M_TO_T).astype(f32)
+        self.sh03_info = dict(n_sf=int(sf.sum()), rho_th=thr, rho_th_from=how,
+                              x_median=float(np.median(x)),
+                              dx_median=float(np.median(np.abs(x - x_u))),
+                              dx_p90=float(np.percentile(np.abs(x - x_u), 90)))
 
     def _phase_fix(self):
         """EG: demote MP particles with T_hot < 2000 K; assign single-phase gas."""
@@ -237,7 +325,7 @@ class ParticleData:
             sp = ~mp
             self.sfr[sp] = 0.0
         else:
-            sp = np.ones(ng, bool)
+            sp = ~self.mp              # LT07: star-forming gas already split by _sh03_phases
         cold = sp & (self.temp < CONST.T_THRESHOLD)
         hot = sp & ~(self.temp < CONST.T_THRESHOLD)
         self._set_cold(cold, mass_g)

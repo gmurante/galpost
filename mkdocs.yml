@@ -13,6 +13,7 @@ nav:
   - Extra analyses: extra_analyses.md
   - Halo finding with OpenGadget: subfind_opengadget.md
   - Snapshot reader: snapshot_reader.md
+  - Ellipticals and BCGs: ellipticals.md
   - Progenitor tracking: tracking.md
   - Graphical interface: gui.md
   - Python API: python_api.md

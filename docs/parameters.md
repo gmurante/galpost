@@ -17,6 +17,9 @@ Logical parameters are switched on by writing the tag alone on a line. Tags are 
 | `Galfile` | string | empty | File with an explicit list of galaxies. |
 | `BlockTable` | string | empty | Optional block table describing the snapshot blocks (see gadget_io). |
 | `Verbose` | logical | off | More information on stdout. |
+| `SubgridModel` | string | `auto` | Sub-grid model of star formation: auto (MUPPI if .muppi files or MUPPI blocks are present, otherwise the effective model if gas has SFR), muppi, lt07 (Springel & Hernquist 2003 effective model with the chemistry of Tornatore et al. 2007: cold fraction of star-forming gas computed from its SFR and the GADGET parameters). |
+| `PositionShift` | string | `auto` | Shift between FoF group_tab centres and snapshot positions: auto (half box if the snapshot has negative coordinates, as written by OpenGadget with DS_SHIFT_BOX), none, half. SubFind positions are always in the snapshot frame. |
+| `PhysDensThresh` | double | `0.0` | lt07: physical density threshold for star formation in code units; 0: from CritPhysDensity of the GADGET parameter file, or the minimum density of star-forming gas. |
 
 ## Profiles and galaxy frame
 
@@ -120,4 +123,31 @@ Logical parameters are switched on by writing the tag alone on a line. Tags are 
 | `MapSize` | string | `rgal` | Half side of the maps (kpc or a radius name). |
 | `MapPixels` | int | `256` | Pixels per side of the maps. |
 | `MapComponents` | string | `stars,cold,hot` | Components of the maps: stars, cold, hot, gas, dm. |
+
+## Galaxy type, ellipticals and BCGs
+
+| Tag | Type | Default | Description |
+|---|---|---|---|
+| `GalaxyType` | string | `none` | Switch on a family of analyses: disk (disc analyses), elliptical (analyses of ellipticals and BCGs), guess (each galaxy classified with GuessCriterion), none. Analyses common to both: KinematicDecomposition, KappaRot, StellarPopulations, CentralBH, ScalingRelations, Maps. A tag given explicitly (e.g. 'ToomreQ 0') always overrides the family. |
+| `GuessCriterion` | string | `dt_eps` | GalaxyType guess: dt_eps (disc if the stellar mass fraction within rgal with eps = jz/jcirc(E) > DiscCircularity exceeds GuessThreshold) or kappa_co (disc if kappa_co within KappaRotRadius exceeds GuessThreshold). |
+| `GuessThreshold` | double | `-1.0` | Threshold of GuessCriterion; <0: 0.5 for dt_eps, 0.4 for kappa_co (Correa et al. 2017). |
+| `SersicProfile` | logical | off | Projected stellar surface density and Sersic fits along the three inertia axes and Projections random directions (files sersic.*, sbprofile.*). |
+| `DoubleSersic` | logical | off | Also fit two Sersic components (inner BCG + outer ICL); always on with BCGAnalysis. |
+| `Projections` | int | `10` | Number of random lines of sight, in addition to the three inertia axes. |
+| `EllRmin` | string | `auto` | Inner radius (kpc) of the elliptical profiles and fits; auto: 2.8 x the stellar softening (SofteningStarsMaxPhys or SofteningStars), or 0.5 kpc. |
+| `EllRmax` | string | `rgal` | Outer radius of the elliptical profiles and fits (kpc or a radius name). |
+| `EllBins` | int | `25` | Number of logarithmic bins of the elliptical profiles. |
+| `Shapes` | logical | off | Axis ratios b/a, c/a, triaxiality and orientation of stars and DM vs radius, from the iterated reduced inertia tensor (file shape.*). |
+| `ShapeRadii` | string | `0.5,1,2,4` | Semi-major axes for Shapes, in units of the projected half-mass radius (rgal is added). |
+| `SphericalKinematics` | logical | off | Spherical profiles of rotation, sigma_r, sigma_theta, sigma_phi and anisotropy beta of stars and DM (file aniso.*). |
+| `IFUKinematics` | logical | off | Pseudo-IFU line-of-sight velocity and dispersion maps; lambda_R, (V/sigma)_e, sigma_e and ellipticity within R_e, kinematic misalignment, fast/slow rotator flags (files ifu.*, ifumap_*). |
+| `IFUPixel` | string | `auto` | Pixel size (kpc) of the IFU maps; auto: R_e/8. |
+| `IFUMinParticles` | int | `10` | Minimum number of star particles per IFU pixel. |
+| `MassDistribution` | logical | off | Total, stellar and DM mass profiles, DM fraction and mass-weighted density slope gamma' (file massdist.*). |
+| `Apertures` | logical | off | M500c, R500c, M200c, R200c and stellar masses in 3D and projected apertures (file apertures.*). |
+| `ApertureRadii` | string | `10,30,50,100` | Aperture radii (kpc); 0.1 R500c is added. |
+| `BCGAnalysis` | logical | off | BCG / intracluster light separation (aperture, double Sersic, two-Maxwellian velocity fit), offsets from the centre of mass and the potential minimum, magnitude gaps (in apertures.*; satellites excluded and dynamical method only with SubUsePartAssignment, gaps with a SubFind catalogue). |
+| `ICLAperture` | double | `50.0` | Aperture (kpc) separating BCG and ICL. |
+| `HotGasProfiles` | logical | off | Hot gas profiles to 1.5 R500c: density, mass/spectroscopic-like/emission-weighted temperature, entropy, pressure, metallicity, cooling and free-fall times; L_X, T_sl, gas mass within R500c (file hotgas.*). |
+| `XrayTmin` | double | `500000.0` | Minimum temperature (K) of the hot gas; multi-phase / star-forming gas is excluded. |
 

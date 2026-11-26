@@ -64,6 +64,19 @@ def _snapshot_path(p: Params, snap_override: Optional[str]) -> str:
     return os.path.join(p["Snapdir"], snap) if p["Snapdir"] else snap
 
 
+def _position_shift(p: Params, snap: Snapshot) -> float:
+    """Code-unit shift between FoF centres and snapshot positions (PositionShift)."""
+    mode = str(p["PositionShift"]).lower()
+    if mode == "none":
+        return 0.0
+    if mode == "half":
+        return 0.5 * snap.header.boxsize
+    if mode != "auto":
+        raise ValueError(f"PositionShift must be auto, none or half, not {p['PositionShift']!r}")
+    from .gadget_io import detect_position_shift
+    return detect_position_shift(snap)
+
+
 def _select(p: Params, snap: Snapshot, snap_path: str, units: Units, log):
     h = snap.header
     cat = None
@@ -79,6 +92,14 @@ def _select(p: Params, snap: Snapshot, snap_path: str, units: Units, log):
         log(f"   FoF catalogue {fof.group_dir}: {len(fof)} groups, format {fof.fmt}")
         gals = select_from_fof(fof, units, h, p["FofMinMass"], p["FofRmin"], p["FofRmax"],
                                p["FofRgal"], p["FofRalign"], p["FofRlog"], p["FofDoNotAlign"])
+        shift = _position_shift(p, snap)
+        if shift:
+            log(f"   snapshot positions shifted by -BoxSize/2 (DS_SHIFT_BOX): FoF centres "
+                f"moved to the snapshot frame")
+            box = h.boxsize * units.length_kpc
+            for g in gals:
+                g.com = np.mod(g.com - shift * units.length_kpc, box) if units.periodic \
+                    else g.com - shift * units.length_kpc
     elif p["ReadSubFindGals"]:
         cat = SubfindCatalog(find_group_dir(gdir_base, num), num)
         log(f"   SubFind catalogue {cat.group_dir}: {cat.ngroups} groups, "
@@ -177,8 +198,19 @@ def run(paramfile: str, snap: Optional[str] = None, log=print) -> dict:
             index = None
         else:
             index = region_indices(snapshot, units, init_com, radius)
-        data = ParticleData(snapshot, units, index)
+        data = ParticleData(snapshot, units, index, subgrid=str(p["SubgridModel"]),
+                            phys_dens_thresh=float(p["PhysDensThresh"]))
         vlog(f"   loaded {data.ntot} particles ({'whole box' if full else f'within {radius:.1f} kpc'})")
+        if attempt == 0:
+            log(f"   sub-grid model: {data.subgrid}"
+                + ("" if data.subgrid == data.subgrid_detected
+                   else f" (forced; detected: {data.subgrid_detected})"))
+            if data.sh03_info.get("n_sf"):
+                si = data.sh03_info
+                log("   effective model: %d star-forming particles, rho_th = %.4g (code units, "
+                    "from %s), median cold fraction %.3f; |x(SFR) - x(u)| median %.2e, "
+                    "90%% %.2e" % (si["n_sf"], si["rho_th"], si["rho_th_from"], si["x_median"],
+                                   si["dx_median"], si["dx_p90"]))
         work = [Galaxy(**{k: (v.copy() if isinstance(v, np.ndarray) else
                               (dict(v) if isinstance(v, dict) else v))
                           for k, v in g.__dict__.items() if k in Galaxy.__dataclass_fields__})

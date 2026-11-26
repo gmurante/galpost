@@ -22,6 +22,7 @@ Output units (as in ExtractGalaxies):
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
 from typing import Dict
 
@@ -43,8 +44,7 @@ class CONST:
     T_THRESHOLD = 1.0e5          # cold / hot gas separation (K)
 
 
-def read_gadget_params(path: str) -> Dict[str, str]:
-    """Read a GADGET parameter file into {tag: value-string} (first token)."""
+def _read_param_file(path: str) -> Dict[str, str]:
     out: Dict[str, str] = {}
     with open(path) as f:
         for line in f:
@@ -52,6 +52,23 @@ def read_gadget_params(path: str) -> Dict[str, str]:
             if len(w) < 2 or w[0][0] in "%#;":
                 continue
             out.setdefault(w[0], w[1])
+    return out
+
+
+def read_gadget_params(path: str) -> Dict[str, str]:
+    """Read a GADGET parameter file into {tag: value-string} (first token).
+
+    Recent OpenGadget versions use compiled defaults for parameters missing from
+    the parameter file (e.g. the units) and write all the values actually used
+    to '<paramfile>-usedvalues' or 'parameters-usedvalues'. If such a file is
+    found next to `path`, its values fill the parameters missing from `path`.
+    """
+    out = _read_param_file(path)
+    d = os.path.dirname(os.path.abspath(path))
+    for cand in (path + "-usedvalues", os.path.join(d, "parameters-usedvalues")):
+        if os.path.isfile(cand) and os.path.abspath(cand) != os.path.abspath(path):
+            for k, v in _read_param_file(cand).items():
+                out.setdefault(k, v)          # earlier files win
     return out
 
 
@@ -65,15 +82,19 @@ class Units:
     htrue: bool
     periodic: bool = True
     comoving: bool = True
+    gadget_params: Dict[str, str] = None      # raw GADGET parameter file (tag -> value)
 
     @classmethod
     def from_files(cls, gadget_params: str, header, htrue: bool) -> "Units":
         p = read_gadget_params(gadget_params)
+        if "UnitLength_in_cm" not in p:
+            raise KeyError(f"{gadget_params}: no UnitLength_in_cm (and no parameters-usedvalues "
+                           "file next to it): give in GadgetParamfile a file with the units")
         return cls(float(p["UnitLength_in_cm"]), float(p["UnitMass_in_g"]),
                    float(p["UnitVelocity_in_cm_per_s"]), header.hubble_param,
                    header.redshift, htrue,
                    bool(int(p.get("PeriodicBoundariesOn", "1"))),
-                   bool(int(p.get("ComovingIntegrationOn", "1"))))
+                   bool(int(p.get("ComovingIntegrationOn", "1"))), p)
 
     @property
     def h(self) -> float:
@@ -95,6 +116,19 @@ class Units:
     @property
     def dens_msun_pc3(self) -> float:
         return self.mass_msun / (1000.0 * self.length_kpc) ** 3
+
+    @property
+    def unit_time_s(self) -> float:
+        """Code time unit in s (h^-1 included, as in GADGET)."""
+        return self.unit_length_cm / self.unit_velocity_cms
+
+    def gparam(self, name: str, default=None):
+        """Float value of a GADGET parameter, or `default` if absent."""
+        gp = self.gadget_params or {}
+        try:
+            return float(gp[name])
+        except (KeyError, ValueError):
+            return default
 
     @property
     def temp_K(self) -> float:

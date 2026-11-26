@@ -67,6 +67,19 @@ _TAG_LIST = [
     _t("BlockTable", STRING, "", "files",
        "Optional block table describing the snapshot blocks (see gadget_io)."),
     _t("Verbose", LOGICAL, False, "files", "More information on stdout."),
+    _t("SubgridModel", STRING, "auto", "files",
+       "Sub-grid model of star formation: auto (MUPPI if .muppi files or MUPPI blocks are "
+       "present, otherwise the effective model if gas has SFR), muppi, lt07 (Springel & "
+       "Hernquist 2003 effective model with the chemistry of Tornatore et al. 2007: cold "
+       "fraction of star-forming gas computed from its SFR and the GADGET parameters)."),
+    _t("PositionShift", STRING, "auto", "files",
+       "Shift between FoF group_tab centres and snapshot positions: auto (half box if the "
+       "snapshot has negative coordinates, as written by OpenGadget with DS_SHIFT_BOX), "
+       "none, half. SubFind positions are always in the snapshot frame."),
+    _t("PhysDensThresh", DOUBLE, 0.0, "files",
+       "lt07: physical density threshold for star formation in code units; 0: from "
+       "CritPhysDensity of the GADGET parameter file, or the minimum density of "
+       "star-forming gas."),
     # ---- geometry of profiles ---------------------------------------------
     _t("SurfaceDensity", LOGICAL, False, "profiles", "Cylindrical bins, surface densities."),
     _t("VolumeDensity", LOGICAL, False, "profiles", "Spherical bins, volume densities."),
@@ -210,6 +223,66 @@ _TAG_LIST = [
     _t("MapPixels", INT, 256, "extra", "Pixels per side of the maps."),
     _t("MapComponents", STRING, "stars,cold,hot", "extra",
        "Components of the maps: stars, cold, hot, gas, dm."),
+    # ---- galaxy type and analyses of ellipticals / BCGs (all off by default) ---
+    _t("GalaxyType", STRING, "none", "elliptical",
+       "Switch on a family of analyses: disk (disc analyses), elliptical (analyses of "
+       "ellipticals and BCGs), guess (each galaxy classified with GuessCriterion), none. "
+       "Analyses common to both: KinematicDecomposition, KappaRot, StellarPopulations, "
+       "CentralBH, ScalingRelations, Maps. A tag given explicitly (e.g. 'ToomreQ 0') "
+       "always overrides the family."),
+    _t("GuessCriterion", STRING, "dt_eps", "elliptical",
+       "GalaxyType guess: dt_eps (disc if the stellar mass fraction within rgal with "
+       "eps = jz/jcirc(E) > DiscCircularity exceeds GuessThreshold) or kappa_co (disc if "
+       "kappa_co within KappaRotRadius exceeds GuessThreshold)."),
+    _t("GuessThreshold", DOUBLE, -1.0, "elliptical",
+       "Threshold of GuessCriterion; <0: 0.5 for dt_eps, 0.4 for kappa_co (Correa et al. 2017)."),
+    _t("SersicProfile", LOGICAL, False, "elliptical",
+       "Projected stellar surface density and Sersic fits along the three inertia axes and "
+       "Projections random directions (files sersic.*, sbprofile.*)."),
+    _t("DoubleSersic", LOGICAL, False, "elliptical",
+       "Also fit two Sersic components (inner BCG + outer ICL); always on with BCGAnalysis."),
+    _t("Projections", INT, 10, "elliptical",
+       "Number of random lines of sight, in addition to the three inertia axes."),
+    _t("EllRmin", STRING, "auto", "elliptical",
+       "Inner radius (kpc) of the elliptical profiles and fits; auto: 2.8 x the stellar "
+       "softening (SofteningStarsMaxPhys or SofteningStars), or 0.5 kpc."),
+    _t("EllRmax", STRING, "rgal", "elliptical",
+       "Outer radius of the elliptical profiles and fits (kpc or a radius name)."),
+    _t("EllBins", INT, 25, "elliptical", "Number of logarithmic bins of the elliptical profiles."),
+    _t("Shapes", LOGICAL, False, "elliptical",
+       "Axis ratios b/a, c/a, triaxiality and orientation of stars and DM vs radius, from "
+       "the iterated reduced inertia tensor (file shape.*)."),
+    _t("ShapeRadii", STRING, "0.5,1,2,4", "elliptical",
+       "Semi-major axes for Shapes, in units of the projected half-mass radius (rgal is added)."),
+    _t("SphericalKinematics", LOGICAL, False, "elliptical",
+       "Spherical profiles of rotation, sigma_r, sigma_theta, sigma_phi and anisotropy beta "
+       "of stars and DM (file aniso.*)."),
+    _t("IFUKinematics", LOGICAL, False, "elliptical",
+       "Pseudo-IFU line-of-sight velocity and dispersion maps; lambda_R, (V/sigma)_e, sigma_e "
+       "and ellipticity within R_e, kinematic misalignment, fast/slow rotator flags (files "
+       "ifu.*, ifumap_*)."),
+    _t("IFUPixel", STRING, "auto", "elliptical", "Pixel size (kpc) of the IFU maps; auto: R_e/8."),
+    _t("IFUMinParticles", INT, 10, "elliptical", "Minimum number of star particles per IFU pixel."),
+    _t("MassDistribution", LOGICAL, False, "elliptical",
+       "Total, stellar and DM mass profiles, DM fraction and mass-weighted density slope "
+       "gamma' (file massdist.*)."),
+    _t("Apertures", LOGICAL, False, "elliptical",
+       "M500c, R500c, M200c, R200c and stellar masses in 3D and projected apertures "
+       "(file apertures.*)."),
+    _t("ApertureRadii", STRING, "10,30,50,100", "elliptical",
+       "Aperture radii (kpc); 0.1 R500c is added."),
+    _t("BCGAnalysis", LOGICAL, False, "elliptical",
+       "BCG / intracluster light separation (aperture, double Sersic, two-Maxwellian velocity "
+       "fit), offsets from the centre of mass and the potential minimum, magnitude gaps "
+       "(in apertures.*; satellites excluded and dynamical method only with "
+       "SubUsePartAssignment, gaps with a SubFind catalogue)."),
+    _t("ICLAperture", DOUBLE, 50.0, "elliptical", "Aperture (kpc) separating BCG and ICL."),
+    _t("HotGasProfiles", LOGICAL, False, "elliptical",
+       "Hot gas profiles to 1.5 R500c: density, mass/spectroscopic-like/emission-weighted "
+       "temperature, entropy, pressure, metallicity, cooling and free-fall times; L_X, "
+       "T_sl, gas mass within R500c (file hotgas.*)."),
+    _t("XrayTmin", DOUBLE, 5.0e5, "elliptical",
+       "Minimum temperature (K) of the hot gas; multi-phase / star-forming gas is excluded."),
 ]
 
 TAGS: Dict[str, Tag] = {t.name: t for t in _TAG_LIST}
@@ -296,8 +369,7 @@ class Params:
                 continue
             v = self.values[name]
             if t.kind == LOGICAL:
-                if v:
-                    out.append(name)
+                out.append(name if v else f"{name:<28s}0")
             else:
                 out.append(f"{name:<28s}{v}")
         if self.quantities:
@@ -422,7 +494,17 @@ def read_params(path: str, check: bool = True) -> Params:
         if tag.name in p.values:
             raise ValueError(f"{where}: tag {tag.name} given twice")
         if tag.kind == LOGICAL:
-            p.values[tag.name] = True
+            if len(w) >= 2:
+                v = w[1].lower()
+                if v in ("0", "no", "off", "false"):
+                    p.values[tag.name] = False
+                elif v in ("1", "yes", "on", "true"):
+                    p.values[tag.name] = True
+                else:
+                    raise ValueError(f"{where}: logical tag {tag.name}: value must be "
+                                     f"0/1, on/off, yes/no (found {w[1]!r})")
+            else:
+                p.values[tag.name] = True
         else:
             if len(w) < 2:
                 raise ValueError(f"{where}: tag {tag.name} has no argument")
@@ -440,6 +522,7 @@ _SECTION_TITLES = {
     "output": "Additional outputs",
     "selection": "Galaxy selection",
     "extra": "galpost extra analyses",
+    "elliptical": "Galaxy type, ellipticals and BCGs",
 }
 
 
