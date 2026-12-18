@@ -157,3 +157,15 @@ def test_format1_with_table(tmp_path):
     s = Snapshot(str(p), block_table=str(t))
     np.testing.assert_array_equal(s.read("Zs", 0), data["Zs"][:3])
     np.testing.assert_array_equal(s.read("XYZW", 0), data["XYZW"])
+
+
+@pytest.mark.parametrize("cname", ["snap_001.0.muppi", "snap_001.muppi.0"])
+def test_multifile_companion_names(snap, tmp_path, cname):
+    """Companions of multi-file snapshots: snap_NNN.K.muppi (OpenGadget) or snap_NNN.muppi.K."""
+    path, data, eout = snap
+    d = tmp_path / "multi"
+    d.mkdir()
+    (tmp_path / "snap_001").rename(d / "snap_001.0")
+    (tmp_path / "snap_001.muppi").rename(d / cname)
+    s = Snapshot(str(d / "snap_001"))
+    np.testing.assert_array_equal(s.read("EOUT", 0), eout)

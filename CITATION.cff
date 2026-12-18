@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use galpost in your research, please cite it as below."
 title: "galpost: galaxy post-processing for OpenGadget/MUPPI simulations"
 type: software
-version: 0.1.0
+version: 0.1.1
 license: GPL-3.0-or-later
 repository-code: "https://github.com/gmurante/galpost"
 authors:
