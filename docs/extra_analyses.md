@@ -23,7 +23,9 @@ the [parameter reference](parameters.md#galpost-extra-analyses).
   mass (`iM` block), as in ExtractGalaxies.
 * Cold and hot gas are the MUPPI phase masses (`MCLD`, `MHOT`); single-phase
   particles are cold below 10⁵ K and hot above, as in ExtractGalaxies. H₂ is
-  the derived block `MMOL` (MUPPI pressure law with normalisation `Pressure`).
+  the `MMOL` block of the snapshot, i.e. the mass used by the run, if present;
+  otherwise it is computed with the MUPPI pressure law with normalisation
+  `Pressure` (see `MolecularGas`).
 
 ## Kinematic decomposition — `KinematicDecomposition`
 

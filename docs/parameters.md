@@ -29,6 +29,7 @@ Logical parameters are switched on by writing the tag alone on a line. Tags are 
 | `RotateGalaxyFrame` | int | **required** | 0: disc in x-y plane; 1 / -1: rotate frame x->y->z / x->z->y. |
 | `CmType` | int | **required** | Particle type defining centre and frame; outside 0-5: cold gas + stars (6: cold gas only). |
 | `Pressure` | double | **required** | Normalisation of the pressure law for the molecular fraction. |
+| `MolecularGas` | string | `auto` | H2 mass: auto (MMOL block of the snapshot if present, as computed by the run, e.g. with the Krumholz et al. 2009 model; otherwise the pressure law), snapshot, or pressure (always the pressure law, as ExtractGalaxies). |
 | `Cut` | string | **required** | Vertical semi-height of the galaxy slice (number in kpc or rmin/rmax/rvir/rgal/ralign); <=0: no cut. |
 | `OnlyMultiPhase` | logical | off | Exclude single-phase particles from cold and hot masses. |
 | `Htrue` | logical | off | Convert quantities to the true h. |

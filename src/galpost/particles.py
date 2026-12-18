@@ -100,7 +100,8 @@ class ParticleData:
     npart, nstart : per-type counts and offsets in the loaded arrays
     pos, vel, mass, ids : all particles (kpc, km/s, Msun)
     gas arrays (length npart[0]): rho, u, ne, sfr, temp, mhot, mcld, msf, ehot,
-        mp (MUPPI multi-phase flag), grad (or None)
+        mp (MUPPI multi-phase flag), grad (or None), mmol (molecular mass of
+        multi-phase particles from the MMOL block, or None if not in the snapshot)
     metals : (npart[0]+npart[4], nmet) masses in Msun (gas first), or None
     im, age : initial mass and formation time of stars (or None)
     """
@@ -174,6 +175,7 @@ class ParticleData:
             temp = uu * (1.0 / (4.0 - X_H)) * u.temp_K
         self.temp = temp.astype(f32)
 
+        self.mmol = None
         self.muppi = self.has("EHOT")
         if self.muppi and ng:
             self.mhot = (self._read("MHOT", 0).astype(np.float64) * M).astype(f32)
@@ -189,6 +191,8 @@ class ParticleData:
             # integer number of multi-phase steps in a block declared FLOAT)
             self.mpsteps = (mfst.view(np.int32) if mfst.dtype.itemsize == 4
                             else mfst.astype(np.int32)).copy()
+            if self.has("MMOL"):
+                self.mmol = (self._read("MMOL", 0).astype(np.float64) * M).astype(f32)
             self.grad = None
             if self.has("GRAD"):
                 self.grad = (self._read("GRAD", 0).astype(np.float64)
@@ -246,6 +250,26 @@ class ParticleData:
                           * self.mhot[hot].astype(np.float64) / E_OVER_M_TO_T).astype(f32)
         self.mcld[hot] = 0.0
         self.msf[hot] = 0.0
+        if self.mmol is not None:              # leftover values of single-phase particles
+            self.mmol[~self.mp] = 0.0
+
+    def h2_from_snapshot(self, choice: str) -> bool:
+        """True if the molecular mass is taken from the MMOL block of the snapshot,
+        False if it is computed with the pressure law (tag MolecularGas)."""
+        c = str(choice).strip().lower()
+        if c not in ("auto", "snapshot", "pressure"):
+            raise ValueError(f"MolecularGas must be auto, snapshot or pressure, not {choice!r}")
+        if c == "snapshot" and self.mmol is None:
+            raise ValueError("MolecularGas snapshot: the snapshot has no MMOL block")
+        return c != "pressure" and self.mmol is not None
+
+    def molecular_mass(self, pres, params):
+        """Molecular mass (Msun) of the gas particles; `pres` in K cm^-3."""
+        if self.h2_from_snapshot(params["MolecularGas"]):
+            return self.mmol.astype(np.float64)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.where(self.mp, self.mcld.astype(np.float64)
+                            / (1.0 + float(params["Pressure"]) / pres), 0.0)
 
     def _set_cold(self, sel, mass_g):
         self.mcld[sel] = mass_g[sel]

@@ -79,6 +79,10 @@ _TAG_LIST = [
        "(6: cold gas only).", True),
     _t("Pressure", DOUBLE, None, "profiles",
        "Normalisation of the pressure law for the molecular fraction.", True),
+    _t("MolecularGas", STRING, "auto", "profiles",
+       "H2 mass: auto (MMOL block of the snapshot if present, as computed by the run, e.g. "
+       "with the Krumholz et al. 2009 model; otherwise the pressure law), snapshot, or "
+       "pressure (always the pressure law, as ExtractGalaxies)."),
     _t("Cut", STRING, None, "profiles",
        "Vertical semi-height of the galaxy slice (number in kpc or rmin/rmax/rvir/"
        "rgal/ralign); <=0: no cut.", True),

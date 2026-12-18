@@ -134,8 +134,8 @@ Resolution order, as in ExtractGalaxies:
 2. **derived blocks**:
    * gas: `TEMP` (K), `ENTR` (T ρ^-2/3), `THOT` (hot phase temperature), `HOTN`,
      `CLDN` (particle densities of the hot/cold phase, cm⁻³), `FILH` (hot filling
-     factor), `PRES` (K cm⁻³), `MMOL` (molecular mass from the pressure law with
-     normalisation `Pressure`);
+     factor), `PRES` (K cm⁻³), `MMOL` (molecular mass, from the snapshot or from the
+     pressure law with normalisation `Pressure`, see `MolecularGas`);
    * all particles, galaxy frame (km/s): `VX VY VZ`, `VR VT VP` (spherical),
      `VRp VTp VZp` (cylindrical), with prefixes `S` (square) and `M` (modulus):
      `SVX`, `MVR`, ..., `SV`, `MV`, `SVp`, `MVp`; `HZ`, `SHZ`, `MHZ` (height);

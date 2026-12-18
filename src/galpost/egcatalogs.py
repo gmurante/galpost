@@ -110,7 +110,7 @@ def write_galaxy_catalogs(names, params, analyser, resolver, metal_names):
             hotn, cldn = rho_h / MU_H * RHO_TO_N, rho_c / MU_C * RHO_TO_N
             pres_sph = d.u.astype(np.float64) * rho * RHO_TO_N * units.temp_K
             pres = np.where(d.mp, T_C * cldn, pres_sph)
-            mmol = np.where(d.mp, mcld / (1.0 + float(params["Pressure"]) / pres), 0.0)
+            mmol = d.molecular_mass(pres, params)
         gasq = dict(fh=fh, fc=fc, thot=thot, filh=filh, vol=vol, rho_h=rho_h, rho_c=rho_c,
                     hotn=hotn, cldn=cldn, pres_sph=pres_sph, pres=pres, mmol=mmol)
 
