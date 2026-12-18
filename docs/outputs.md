@@ -187,14 +187,14 @@ use particles within `ExtraZmax` of the plane, unless stated otherwise.
 | file | tag | content |
 |---|---|---|
 | `kindec.*` | `KinematicDecomposition` | stellar mass within rgal, disc mass and D/T with ε(E) > `DiscCircularity`, spheroid = 2 × counter-rotating mass and B/T, thin (ε > 0.8) and thick (0.5 < ε ≤ 0.8) disc masses, mean ε |
-| `jhistE.*` | `KinematicDecomposition` | histogram of ε(E) = jz/jcirc(E): 80 bins in [−2, 2], total and in 20 radial bins within rgal |
+| `jhistE.*` | `KinematicDecomposition` | histogram of ε(E) = jz/jcirc(E): 80 bins in [−2, 2], total and in 20 radial bins within rgal; last column: number of star particles |
 | `kinematics.*` | `KinematicProfiles` (and `KappaRot` in the header) | mean v_φ, σ_R, σ_φ, σ_z, V/σ and number of particles, for stars and cold gas |
 | `stellarpop.*` | `StellarPopulations` | stellar mass, mass-weighted age, Z, [Fe/H], [O/Fe], [Mg/Fe] per annulus |
 | `mdf.*` | `StellarPopulations` | [Fe/H] distribution of the stars within rgal |
 | `ofe_feh.*` | `StellarPopulations` | stellar mass in the [O/Fe]–[Fe/H] plane (matrix; bin ranges in the header) |
 | `disc.*` | `DiscStructure` | stellar surface density, median and rms height, exponential scale height per annulus; header: projected and 3D half-mass radii, exponential scale length and central surface density |
 | `toomre.*` | `ToomreQ` | circular velocity, epicyclic frequency, surface densities and dispersions, Q of gas, stars and two-component |
-| `bar.*` | `BarStrength` | A2(R) and phase of the m=2 mode; header: A2max, its radius, bar length, A2 within the half-mass radius |
+| `bar.*` | `BarStrength` | A2(R) and phase of the m=2 mode; header: A2max within `BarRmax`, its radius, bar length, A2 within the half-mass radius |
 | `flows.*` | `SphericalFlows` | per shell: outflow, inflow and net rates of gas, cold gas, hot gas, stars, DM and gas metals; mass loading |
 | `ks.*` | `KSRelation` | Σ of total, cold, H₂ and atomic gas, Σ_SFR, depletion times |
 | `gradients.*` | `MetallicityGradients` | 12+log(O/H) of cold gas (cold-mass and SFR weighted), stellar [Fe/H]; header: fitted slopes |

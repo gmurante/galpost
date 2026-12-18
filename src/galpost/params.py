@@ -189,6 +189,9 @@ _TAG_LIST = [
        "Toomre Q of cold gas, stars and two-component (file toomre.*)."),
     _t("BarStrength", LOGICAL, False, "extra",
        "m=2 Fourier amplitude A2(R), phase, A2max and bar length (file bar.*)."),
+    _t("BarRmax", STRING, "auto", "extra",
+       "Outer radius (kpc) of the search for A2max and the bar length; auto: 2 x projected "
+       "stellar half-mass radius; rgal: whole galaxy (picks up satellites)."),
     _t("SphericalFlows", LOGICAL, False, "extra",
        "Inflow/outflow rates through spherical shells, per component, metal flows and "
        "mass loading (file flows.*)."),

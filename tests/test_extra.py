@@ -74,3 +74,30 @@ def test_so_radius_uniform_sphere():
     # threshold = half the mean density -> R_delta ~ R (density drops to 0 outside)
     rd, md = so_radius(r, np.full(n, M / n), rho / 400.0, 200.0)
     assert abs(rd - R) / R < 0.01 and abs(md - M) / M < 0.01
+
+
+def test_bar_strength_ignores_outer_satellite(tmp_path):
+    """A2max comes from the inner bar, not from a satellite at the edge of rgal."""
+    import types
+    from galpost.extra.structure import bar_strength
+    rng = np.random.default_rng(7)
+    n = 400000
+    R = rng.exponential(3.0, n)
+    phi = rng.uniform(0, 2 * np.pi, n)
+    x, y = R * np.cos(phi), R * np.sin(phi)
+    bar = R < 3.0
+    x[bar] *= 1.3                                     # elongated inner region: a bar along x
+    y[bar] *= 0.8
+    sat = rng.normal([22.0, 0.0, 0.0], 0.5, (40000, 3))
+    pos = np.vstack([np.column_stack([x, y, rng.normal(0, 0.3, n)]), sat])
+    g = types.SimpleNamespace(gal_id=0, rgal=24.0, rvir=240.0)
+    v = types.SimpleNamespace(g=g, pos=pos, mass=np.ones(len(pos)), z=pos[:, 2],
+                              r=np.linalg.norm(pos, axis=1), type=np.full(len(pos), 4))
+    v.of = lambda t: v.type == t
+    names = types.SimpleNamespace(per_gal=lambda pre, gid: str(tmp_path / f"{pre}.gal{gid}"))
+    params = dict(ExtraRmax="rgal", ExtraBins=30, ExtraLog=False, ExtraZmax=5.0,
+                  BarRmax="auto")
+    res = bar_strength(names, params, v)
+    assert 0.2 < res["a2max"] < 0.6 and res["bar_length"] < 6.0
+    params["BarRmax"] = "rgal"
+    assert bar_strength(names, params, v)["a2max"] > 0.6     # old behaviour: the satellite

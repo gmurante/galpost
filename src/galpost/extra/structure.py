@@ -102,9 +102,10 @@ def kinematic_decomposition(names, params, view: GalaxyView, rgal: float):
     h2, _, _ = np.histogram2d(ec[inr], r[inr], bins=[eb, rb], weights=m[inr])
     cols = ["eps = jz/jcirc(E) (bin centre)", "stellar mass in bin (Msun)"] + \
            ["mass in radial bin %d (centre %.3f kpc)" % (k + 1, 0.5 * (rb[k] + rb[k + 1]))
-            for k in range(NB_EPS_R)]
+            for k in range(NB_EPS_R)] + ["number of star particles in bin"]
+    hn, _ = np.histogram(ec[inr], bins=eb)
     write_table(names.per_gal("jhistE", g.gal_id), cols,
-                np.column_stack([0.5 * (eb[1:] + eb[:-1]), h1, h2]))
+                np.column_stack([0.5 * (eb[1:] + eb[:-1]), h1, h2, hn]))
     return res, eps, st
 
 
@@ -361,6 +362,13 @@ def toomre_q(names, params, view: GalaxyView):
 
 # --------------------------------------------------------------------------
 def bar_strength(names, params, view: GalaxyView):
+    """m=2 Fourier analysis of the stars with |z| < ExtraZmax.
+
+    A2(R) is written for all radial bins, but A2max and the bar length are
+    searched only within BarRmax (default 2 x projected stellar half-mass
+    radius): further out the m=2 amplitude is dominated by satellites and
+    streams, not by bars.
+    """
     g = view.g
     edges = profile_edges(params, g)
     zmax = float(params["ExtraZmax"])
@@ -374,17 +382,21 @@ def bar_strength(names, params, view: GalaxyView):
         a2 = np.sqrt(sc ** 2 + ss ** 2) / sw
     ph = 0.5 * np.degrees(np.arctan2(ss, sc))
     rmid = 0.5 * (edges[1:] + edges[:-1])
-    if np.all(~np.isfinite(a2)):
+    inr = view.r[st] <= g.rgal
+    rh = half_mass_radius_2d(R[inr], m[inr])
+    s = str(params["BarRmax"]).strip().lower()
+    rbar = 2.0 * rh if s == "auto" else (g.rgal if s == "rgal" else float(s))
+    search = np.isfinite(a2) & (rmid <= rbar)
+    if not search.any():
         k = 0; a2max = np.nan; lbar = np.nan
     else:
-        k = int(np.nanargmax(a2)); a2max = a2[k]
+        k = int(np.flatnonzero(search)[np.argmax(a2[search])]); a2max = a2[k]
         j = k
-        while j + 1 < len(a2) and np.isfinite(a2[j + 1]) and a2[j + 1] > 0.5 * a2max and \
+        while j + 1 < len(a2) and search[j + 1] and a2[j + 1] > 0.5 * a2max and \
                 abs(((ph[j + 1] - ph[k] + 90) % 180) - 90) < 10.0:
             j += 1
         lbar = edges[j + 1]
     # global A2 within the projected half-mass radius
-    rh = half_mass_radius_2d(R[view.r[st] <= g.rgal], m[view.r[st] <= g.rgal])
     w = R <= rh
     a2g = abs(np.sum(m[w] * np.exp(2j * phi[w]))) / max(m[w].sum(), 1e-300)
     write_table(names.per_gal("bar", g.gal_id),
@@ -393,7 +405,8 @@ def bar_strength(names, params, view: GalaxyView):
                 np.column_stack([edges[:-1], edges[1:], rmid, a2, ph]),
                 header_lines=[f"m=2 Fourier analysis of the stellar disc of galaxy {g.gal_id}, "
                               f"|z| < {zmax:g} kpc",
-                              f"A2max = {a2max:.5f} at R = {rmid[k]:.4f} kpc; bar length (A2 > A2max/2, "
+                              f"A2max = {a2max:.5f} at R = {rmid[k]:.4f} kpc (searched within "
+                              f"BarRmax = {rbar:.4f} kpc); bar length (A2 > A2max/2, "
                               f"phase within 10 deg) = {lbar:.4f} kpc",
                               f"A2 within the projected half-mass radius ({rh:.4f} kpc) = {a2g:.5f}"])
     return dict(a2max=a2max, bar_length=lbar, a2_half=a2g)
