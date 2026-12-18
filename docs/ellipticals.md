@@ -13,7 +13,8 @@ GuessThreshold  -1             # <0: 0.5 for dt_eps, 0.4 for kappa_co
 ```
 
 * `disk` switches on the disc analyses: `DiscStructure`, `KinematicProfiles`,
-  `ToomreQ`, `BarStrength`, `KSRelation`, `MetallicityGradients`;
+  `ToomreQ`, `BarStrength`, `BulgeDiscFit`, `KSRelation`,
+  `MetallicityGradients`;
 * `elliptical` switches on `SersicProfile`, `Shapes`, `SphericalKinematics`,
   `IFUKinematics`, `MassDistribution`, `Apertures`, `BCGAnalysis`,
   `HotGasProfiles`;

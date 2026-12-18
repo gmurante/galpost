@@ -104,6 +104,9 @@ DiscFitRmax         auto
 KinematicProfiles                        # kinematics
 ToomreQ                                  # toomre
 BarStrength                              # bar
+BulgeDiscFit                             # bdfit: Sersic + broken exponential disc
+BulgeFitRmin        auto
+BulgeFitRmax        auto
 SphericalFlows                           # flows
 FlowRadii           0.1,0.25,0.5,1.0
 FlowShellWidth      0.1

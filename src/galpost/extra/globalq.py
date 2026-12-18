@@ -121,6 +121,10 @@ SCALING_COLUMNS = [
     ("mgas500", "hot gas mass within R500c (Msun)"),
     ("k0", "entropy at 0.01 R500c (keV cm^2)"), ("tcool0", "t_cool at 0.01 R500c (Gyr)"),
     ("min_tc_tff", "minimum t_cool/t_ff"),
+    ("bt_fit", "B/T of the Sersic + broken exponential fit (BulgeDiscFit)"),
+    ("re_bulge", "its bulge R_e (kpc)"), ("n_bulge", "its bulge Sersic n"),
+    ("h_in", "its inner disc scale length (kpc)"), ("h_out", "its outer disc scale length (kpc)"),
+    ("r_break", "its disc break radius (kpc)"),
 ]
 
 

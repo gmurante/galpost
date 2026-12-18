@@ -107,6 +107,11 @@ Logical parameters are switched on by writing the tag alone on a line. Tags are 
 | `ToomreQ` | logical | off | Toomre Q of cold gas, stars and two-component (file toomre.*). |
 | `BarStrength` | logical | off | m=2 Fourier amplitude A2(R), phase, A2max and bar length (file bar.*). |
 | `BarRmax` | string | `auto` | Outer radius (kpc) of the search for A2max and the bar length; auto: 2 x projected stellar half-mass radius; rgal: whole galaxy (picks up satellites). |
+| `BulgeDiscFit` | logical | off | Bulge/disc decomposition of the face-on stellar mass profile: Sersic bulge + exponential disc with a break (file bdfit.*). |
+| `BulgeFitRmin` | string | `auto` | Inner radius (kpc) of the bulge/disc fit; auto: stellar softening (SofteningStarsMaxPhys or SofteningStars), or 0.5 kpc. |
+| `BulgeFitRmax` | string | `auto` | Outer radius of the bulge/disc fit (kpc or a radius name); auto: 2 x projected stellar half-mass radius. |
+| `BulgeFitNmin` | double | `0.5` | Lower limit of the Sersic index of the bulge. |
+| `BulgeFitBins` | int | `48` | Number of linear radial bins between 0 and BulgeFitRmax. |
 | `SphericalFlows` | logical | off | Inflow/outflow rates through spherical shells, per component, metal flows and mass loading (file flows.*). |
 | `FlowRadii` | string | `0.1,0.25,0.5,1.0` | Shell radii in units of rvir (comma separated). |
 | `FlowShellWidth` | double | `0.1` | Shell thickness in units of its radius. |

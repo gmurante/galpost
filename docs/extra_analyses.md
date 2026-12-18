@@ -100,6 +100,34 @@ streams, which can give A2 ≈ 0.6 at the edge of rgal; `BarRmax rgal` searches
 the whole galaxy. A2(R) is written for all annuli. The header also gives A2 of
 all stars within the projected half-mass radius.
 
+## Bulge/disc fit — `BulgeDiscFit`
+
+Photometric-like decomposition, in stellar mass, of the face-on surface density
+of the stars within rgal:
+
+Σ(R) = Σ_e exp{−b_n [(R/R_e)^{1/n} − 1]} + Σ₀ exp(−R/h_in) for R ≤ R_break,
+with the disc continuing as exp(−R/h_out) outside R_break.
+
+* Bins: linear, `BulgeFitBins` (48) between 0 and `BulgeFitRmax`. The fit uses
+  the bins between `BulgeFitRmin` (`auto`: stellar softening) and
+  `BulgeFitRmax` (`auto`: twice the projected half-mass radius) with at least
+  10 particles. It minimises the residuals of log₁₀ Σ, with errors given by the
+  Poisson noise and a floor of 0.05 dex.
+* The bulge is kept only if it is preferred to the broken exponential alone by
+  the Bayesian information criterion; otherwise B/T = 0 and R_e, n are NaN.
+* B/T = B/(B + D), with both components integrated to rgal. The stellar halo,
+  visible as an excess over the model at large R, is in neither.
+* The header gives the range of B/T over 8 variants of the fit (`BulgeFitRmin`
+  × 1 and 2.8, `BulgeFitRmax` × 1 and 1.2, `BulgeFitNmin` × 1 and 0.6) and the
+  parameters that ended at a limit.
+
+**Use with care.** The bulge is the central excess over a disc assumed to be
+exponential down to the centre. The inner disc slope and the bulge are partly
+degenerate, especially if the fit reaches the stellar halo: look at the range,
+not only at the best value. B/T is in mass, not in light, and is usually lower
+than the kinematic B/T of `KinematicDecomposition`, which counts all the
+non-rotating stars within rgal at any radius.
+
 ## Gas flows — `SphericalFlows`
 
 Through spherical shells of radius r_k = f_k rvir (`FlowRadii`, default 0.1,

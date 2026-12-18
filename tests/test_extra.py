@@ -8,6 +8,7 @@
 """Synthetic tests of the extra analyses."""
 import math
 import numpy as np
+import pytest
 
 from galpost.extra.common import G, solar_log_ratio
 from galpost.extra.structure import circularity_energy, spherical_potential
@@ -101,3 +102,66 @@ def test_bar_strength_ignores_outer_satellite(tmp_path):
     assert 0.2 < res["a2max"] < 0.6 and res["bar_length"] < 6.0
     params["BarRmax"] = "rgal"
     assert bar_strength(names, params, v)["a2max"] > 0.6     # old behaviour: the satellite
+
+
+def _sample(sigma, n, rng, rmax=30.0):
+    """n projected radii drawn from the surface density sigma(R)."""
+    r = np.linspace(1e-4, rmax, 20001)
+    c = np.cumsum(sigma(r) * r)
+    return np.interp(rng.uniform(0, c[-1], n), c, r)
+
+
+def _bd_view(R, rng, rgal=25.0):
+    import types
+    phi = rng.uniform(0, 2 * np.pi, len(R))
+    pos = np.column_stack([R * np.cos(phi), R * np.sin(phi), np.zeros(len(R))])
+    v = types.SimpleNamespace(g=types.SimpleNamespace(gal_id=0, rgal=rgal, rvir=10 * rgal),
+                              pos=pos, R=R, r=R, mass=np.full(len(R), 1.0e5),
+                              type=np.full(len(R), 4))
+    v.of = lambda t: v.type == t
+    return v
+
+
+BD_PARAMS = dict(BulgeFitRmin="0.4", BulgeFitRmax="13", BulgeFitNmin=0.5, BulgeFitBins=48)
+
+
+def test_broken_exponential_mass():
+    from galpost.extra.bulgedisc import broken_exponential, broken_exponential_mass
+    q = (2.0, 6.0, 2.5, 8.0)
+    x = np.linspace(0, 20, 200001)
+    y = 2 * np.pi * x * broken_exponential(x, *q)
+    num = np.sum(0.5 * (y[1:] + y[:-1]) * np.diff(x))
+    assert abs(broken_exponential_mass(20.0, *q) / num - 1) < 1e-6
+
+
+@pytest.mark.parametrize("n", [0.7, 2.0])
+def test_bulge_disc_fit_recovers_input(tmp_path, n):
+    import math
+    import types
+    from galpost.extra.bulgedisc import broken_exponential, bulge_disc_fit
+    from galpost.extra.elliptical import sersic_sigma
+    rng = np.random.default_rng(3)
+    N, bt = 600000, 0.25
+    R = np.concatenate([_sample(lambda r: sersic_sigma(r, 0.0, math.log10(1.5), n), int(bt * N), rng),
+                        _sample(lambda r: broken_exponential(r, 0.0, 6.0, 2.5, 8.0), int((1 - bt) * N), rng)])
+    v = _bd_view(R, rng)
+    names = types.SimpleNamespace(per_gal=lambda pre, gid: str(tmp_path / f"{pre}.gal{gid}"))
+    res = bulge_disc_fit(names, BD_PARAMS, v, log=lambda *a: None)
+    print(res)
+    assert abs(res["bt_fit"] - bt) < 0.05
+    assert abs(res["re_bulge"] - 1.5) < 0.3 and abs(res["r_break"] - 8.0) < 0.5
+    assert abs(res["h_out"] - 2.5) < 0.2
+    assert np.loadtxt(tmp_path / "bdfit.gal0").shape[1] == 9
+
+
+def test_bulge_disc_fit_pure_disc_and_few_particles(tmp_path):
+    import types
+    from galpost.extra.bulgedisc import broken_exponential, bulge_disc_fit
+    rng = np.random.default_rng(4)
+    names = types.SimpleNamespace(per_gal=lambda pre, gid: str(tmp_path / f"{pre}.gal{gid}"))
+    R = _sample(lambda r: broken_exponential(r, 0.0, 6.0, 2.5, 8.0), 300000, rng)
+    res = bulge_disc_fit(names, BD_PARAMS, _bd_view(R, rng), log=lambda *a: None)
+    print(res)
+    assert res["bt_fit"] < 0.05
+    res = bulge_disc_fit(names, BD_PARAMS, _bd_view(R[:50], rng), log=lambda *a: None)
+    assert np.isnan(res["bt_fit"])

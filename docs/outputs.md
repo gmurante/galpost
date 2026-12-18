@@ -195,6 +195,7 @@ use particles within `ExtraZmax` of the plane, unless stated otherwise.
 | `disc.*` | `DiscStructure` | stellar surface density, median and rms height, exponential scale height per annulus; header: projected and 3D half-mass radii, exponential scale length and central surface density |
 | `toomre.*` | `ToomreQ` | circular velocity, epicyclic frequency, surface densities and dispersions, Q of gas, stars and two-component |
 | `bar.*` | `BarStrength` | A2(R) and phase of the m=2 mode; header: A2max within `BarRmax`, its radius, bar length, A2 within the half-mass radius |
+| `bdfit.*` | `BulgeDiscFit` | face-on stellar surface density, Sérsic and broken-exponential components, residuals per annulus; header: fit parameters, bulge and disc masses, B/T and its range over variants of the fit |
 | `flows.*` | `SphericalFlows` | per shell: outflow, inflow and net rates of gas, cold gas, hot gas, stars, DM and gas metals; mass loading |
 | `ks.*` | `KSRelation` | Σ of total, cold, H₂ and atomic gas, Σ_SFR, depletion times |
 | `gradients.*` | `MetallicityGradients` | 12+log(O/H) of cold gas (cold-mass and SFR weighted), stellar [Fe/H]; header: fitted slopes |
@@ -216,5 +217,7 @@ maximum circular velocity; B/T of the ExtractGalaxies decomposition, D/T and
 B/T from ε(E); κ_rot, κ_co; mass-weighted stellar Z, [Fe/H] and age;
 12+log(O/H) of cold gas at R_e and its gradient; mass and accretion rate of the
 most massive black hole within rgal; A2max; hot CGM mass; baryon fraction
-within rvir; low-resolution mass fraction within rvir. Quantities of analyses
+within rvir; low-resolution mass fraction within rvir; galaxy type and the
+quantities of [the elliptical analyses](ellipticals.md); last, B/T, bulge R_e and
+n, inner and outer disc scale lengths and break radius of `BulgeDiscFit`. Quantities of analyses
 that are not enabled are written as NaN.

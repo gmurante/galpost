@@ -18,6 +18,7 @@ import warnings
 
 import numpy as np
 
+from . import bulgedisc as _bd
 from . import elliptical as _ell
 from . import gas as _gas
 from . import globalq as _glob
@@ -26,14 +27,14 @@ from .common import GalaxyView, radius_value
 
 __all__ = ["run_extras", "extra_enabled", "extra_radius", "FAMILIES", "galaxy_type_of"]
 
-_DISC_TAGS = ["DiscStructure", "KinematicProfiles", "ToomreQ", "BarStrength", "KSRelation",
-              "MetallicityGradients"]
+_DISC_TAGS = ["DiscStructure", "KinematicProfiles", "ToomreQ", "BarStrength", "BulgeDiscFit",
+              "KSRelation", "MetallicityGradients"]
 _ELL_TAGS = ["SersicProfile", "Shapes", "SphericalKinematics", "IFUKinematics",
              "MassDistribution", "Apertures", "BCGAnalysis", "HotGasProfiles"]
 _COMMON = ["KinematicDecomposition", "KappaRot", "StellarPopulations", "CentralBH",
            "ScalingRelations", "Maps"]
 _TAGS = (["KinematicDecomposition", "KappaRot", "StellarPopulations", "DiscStructure",
-          "KinematicProfiles", "ToomreQ", "BarStrength", "SphericalFlows", "KSRelation",
+          "KinematicProfiles", "ToomreQ", "BarStrength", "BulgeDiscFit", "SphericalFlows", "KSRelation",
           "MetallicityGradients", "DustAnalysis", "HotHaloAnalysis", "CentralBH",
           "ScalingRelations", "Satellites", "Maps"] + _ELL_TAGS)
 
@@ -174,6 +175,8 @@ def run_extras(names, params, analyser, resolver, metal_names, catalog, snap_pat
             _st.toomre_q(names, p, gal)
         if on("BarStrength"):
             res.update(_st.bar_strength(names, p, gal))
+        if on("BulgeDiscFit"):
+            res.update(_bd.bulge_disc_fit(names, p, gal, log))
         if on("SphericalFlows"):
             _gas.spherical_flows(names, p, halo, res["sfr"], metal_names)
         if on("KSRelation"):

@@ -192,6 +192,17 @@ _TAG_LIST = [
     _t("BarRmax", STRING, "auto", "extra",
        "Outer radius (kpc) of the search for A2max and the bar length; auto: 2 x projected "
        "stellar half-mass radius; rgal: whole galaxy (picks up satellites)."),
+    _t("BulgeDiscFit", LOGICAL, False, "extra",
+       "Bulge/disc decomposition of the face-on stellar mass profile: Sersic bulge + "
+       "exponential disc with a break (file bdfit.*)."),
+    _t("BulgeFitRmin", STRING, "auto", "extra",
+       "Inner radius (kpc) of the bulge/disc fit; auto: stellar softening "
+       "(SofteningStarsMaxPhys or SofteningStars), or 0.5 kpc."),
+    _t("BulgeFitRmax", STRING, "auto", "extra",
+       "Outer radius of the bulge/disc fit (kpc or a radius name); auto: 2 x projected "
+       "stellar half-mass radius."),
+    _t("BulgeFitNmin", DOUBLE, 0.5, "extra", "Lower limit of the Sersic index of the bulge."),
+    _t("BulgeFitBins", INT, 48, "extra", "Number of linear radial bins between 0 and BulgeFitRmax."),
     _t("SphericalFlows", LOGICAL, False, "extra",
        "Inflow/outflow rates through spherical shells, per component, metal flows and "
        "mass loading (file flows.*)."),
