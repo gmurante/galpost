@@ -91,7 +91,9 @@ def ks_relation(names, params, view: GalaxyView):
                                  sfr / area_kpc, tdep, tdep2, cnt]),
                 header_lines=[f"Resolved Kennicutt-Schmidt relation of galaxy {g.gal_id}, "
                               f"|z| < {zmax:g} kpc",
-                              "H2 from the MUPPI pressure law (derived block MMOL)"])
+                              "H2 from " + ("the MMOL block of the snapshot"
+                                            if view.d.h2_from_snapshot(params["MolecularGas"])
+                                            else "the MUPPI pressure law")])
     inr = view.of(0) & (view.r <= g.rgal)
     return dict(mcold=view.gas_array("mcld")[inr].sum(), mh2=view.gas_array("mmol")[inr].sum(),
                 mgas=view.mass[inr].sum())

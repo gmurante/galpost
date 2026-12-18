@@ -57,6 +57,10 @@ sets of output files.
 
 ## Intentional differences
 
+* The molecular mass `MMOL` is read from the snapshot when the run wrote it
+  (`MV_OUTPUT_MMOL`), because the run may use a model other than the pressure
+  law; ExtractGalaxies always applies the pressure law. `MolecularGas pressure`
+  restores its behaviour.
 * Galaxy snapshots contain the original snapshot values of `MHOT`, `MCLD`,
   `MSF`, `EHOT`, `SFR` and `MFST`; ExtractGalaxies wrote the values modified by
   the phase re-assignment.

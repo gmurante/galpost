@@ -181,7 +181,7 @@ class QuantityResolver:
             cldn = rho_c / MU_C * RHO_TO_N
             pres_sph = d.u.astype(np.float64) * rho * RHO_TO_N * d.units.temp_K
             pres = np.where(mp, T_C * cldn, pres_sph)
-            mmol = np.where(mp, mcld / (1.0 + float(self.p["Pressure"]) / pres), 0.0)
+            mmol = d.molecular_mass(pres, self.p)
             entr = d.temp.astype(np.float64) / np.power(rho, 0.66666666666667)
         table = {"THOT": thot, "HOTN": hotn, "CLDN": cldn, "FILH": filh, "PRES": pres,
                  "MMOL": mmol, "ENTR": entr, "TEMP": d.temp.astype(np.float64)}
