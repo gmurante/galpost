@@ -9,8 +9,10 @@ usable independently of the rest of galpost. It needs only numpy.
 * **format 1** (no labels), with a block table;
 * multi-file snapshots (`snap_NNN.0`, `snap_NNN.1`, ...);
 * companion files with extra blocks and the same particle order (by default
-  `snap_NNN.muppi`, MUPPI restart variables); they are also found next to the
-  real file when the snapshot is opened through a symbolic link;
+  `snap_NNN.muppi`, MUPPI restart variables; for multi-file snapshots
+  `snap_NNN.K.muppi`, as written by OpenGadget, or `snap_NNN.muppi.K`); they are
+  also found next to the real file when the snapshot is opened through a
+  symbolic link;
 * SubFind catalogues written with `WRITE_SUB_IN_SNAP_FORMAT` (`sub_NNN.*`);
 * little- and big-endian files, blocks larger than 4 GB (whose 32-bit record
   markers overflow);
