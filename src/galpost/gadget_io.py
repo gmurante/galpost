@@ -511,7 +511,8 @@ class GadgetFile:
 def _expand_files(base: str) -> List[str]:
     if os.path.isfile(base):
         return [base]
-    files = [f for f in glob.glob(base + ".*") if f.rsplit(".", 1)[1].isdigit()]
+    # only base.N: not the companions base.muppi.N
+    files = [f for f in glob.glob(base + ".*") if f[len(base) + 1:].isdigit()]
     files.sort(key=lambda s: int(s.rsplit(".", 1)[1]))
     if not files:
         raise FileNotFoundError(f"no file '{base}' nor '{base}.N'")
