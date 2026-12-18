@@ -91,7 +91,7 @@ SCALING_COLUMNS = [
     ("feh_star", "mass-weighted stellar [Fe/H]"), ("age_star", "mass-weighted stellar age (Gyr)"),
     ("oh_re", "12+log(O/H) of cold gas at R_e"), ("grad_gas", "gas O/H gradient (dex/kpc)"),
     ("mbh", "mass of the most massive BH within rgal (Msun)"),
-    ("mdot_bh", "its accretion rate (Msun/yr)"), ("a2max", "bar strength A2max"),
+    ("mdot_bh", "its accretion rate (Msun/yr)"), ("a2max", "bar strength A2max within BarRmax"),
     ("m_cgm_hot", "hot CGM mass (Msun)"), ("fbar", "baryon fraction within rvir"),
     ("lowres", "low-resolution mass fraction within rvir"),
 ]

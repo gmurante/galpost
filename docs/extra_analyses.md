@@ -93,8 +93,12 @@ components) and V/σ = ⟨v_φ⟩ / √((σ_R² + σ_φ² + σ_z²)/3).
 A2(R) = |Σ m e^{2iφ}| / Σ m and phase φ₂ = ½ arg(Σ m e^{2iφ}) of the stars in
 annuli; A2max and its radius; the bar length is the outer edge of the last
 annulus, moving outwards from A2max, where A2 > A2max/2 and the phase stays
-within 10° of the phase at A2max. The header also gives A2 of all stars within
-the projected half-mass radius.
+within 10° of the phase at A2max. A2max and the bar length are searched only
+within `BarRmax` (default `auto`: twice the projected stellar half-mass
+radius), because further out the m=2 amplitude is dominated by satellites and
+streams, which can give A2 ≈ 0.6 at the edge of rgal; `BarRmax rgal` searches
+the whole galaxy. A2(R) is written for all annuli. The header also gives A2 of
+all stars within the projected half-mass radius.
 
 ## Gas flows — `SphericalFlows`
 
